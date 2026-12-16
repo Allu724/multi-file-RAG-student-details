@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Data Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: "#0f172a",
+            brand: "#4f46e5"
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100">
+  <main class="mx-auto flex min-h-screen max-w-5xl flex-col px-4 py-6 sm:px-6 lg:py-10">
+    <header class="mb-6 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-500 shadow-lg shadow-indigo-950/40">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4.75 5.75A2.75 2.75 0 017.5 3h9A2.75 2.75 0 0119.25 5.75v7.5A2.75 2.75 0 0116.5 16h-5.1l-4.55 3.5V16H7.5a2.75 2.75 0 01-2.75-2.75v-7.5z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-semibold tracking-tight sm:text-xl">Student Data Assistant</h1>
+          <p class="text-xs text-slate-400">Class A and Class B</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-xs font-medium text-emerald-300">
+        <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+        20 records loaded
+      </div>
+    </header>
+
+    <section class="grid flex-1 gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
+      <aside class="hidden rounded-3xl border border-white/10 bg-slate-900/70 p-4 lg:block">
+        <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Try a question</p>
+        <div id="suggestions" class="space-y-2">
+          <button class="suggestion w-full rounded-xl border border-white/5 bg-white/[0.04] px-3 py-2.5 text-left text-sm text-slate-300 transition hover:border-indigo-400/40 hover:bg-indigo-400/10">What are Arjun's marks?</button>
+          <button class="suggestion w-full rounded-xl border border-white/5 bg-white/[0.04] px-3 py-2.5 text-left text-sm text-slate-300 transition hover:border-indigo-400/40 hover:bg-indigo-400/10">Total marks of each class separately</button>
+          <button class="suggestion w-full rounded-xl border border-white/5 bg-white/[0.04] px-3 py-2.5 text-left text-sm text-slate-300 transition hover:border-indigo-400/40 hover:bg-indigo-400/10">Which class has the higher average?</button>
+          <button class="suggestion w-full rounded-xl border border-white/5 bg-white/[0.04] px-3 py-2.5 text-left text-sm text-slate-300 transition hover:border-indigo-400/40 hover:bg-indigo-400/10">How many students scored above 90?</button>
+          <button class="suggestion w-full rounded-xl border border-white/5 bg-white/[0.04] px-3 py-2.5 text-left text-sm text-slate-300 transition hover:border-indigo-400/40 hover:bg-indigo-400/10">Who is the highest in Class A?</button>
+        </div>
+      </aside>
+
+      <section class="flex min-h-[650px] flex-col overflow-hidden rounded-3xl border border-white/10 bg-slate-900/80 shadow-2xl shadow-black/20 lg:min-h-0">
+        <div id="messages" class="flex-1 space-y-5 overflow-y-auto px-4 py-6 sm:px-6" aria-live="polite">
+          <div class="flex gap-3">
+            <div class="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-xs font-bold">AI</div>
+            <div class="max-w-[85%] rounded-2xl rounded-tl-md border border-white/5 bg-slate-800 px-4 py-3 text-sm leading-6 text-slate-200">
+              Hello! Ask me about student details, marks, averages, totals, rankings, or combined results across both classes.
+            </div>
+          </div>
+        </div>
+
+        <form id="chat-form" class="border-t border-white/10 bg-slate-950/40 p-3 sm:p-4">
+          <div class="flex items-end gap-2 rounded-2xl border border-white/10 bg-slate-900 p-2 shadow-inner focus-within:border-indigo-400/60">
+            <textarea id="message" rows="1" maxlength="500" class="max-h-32 min-h-11 flex-1 resize-none bg-transparent px-3 py-3 text-sm leading-5 text-white outline-none placeholder:text-slate-500" placeholder="Ask about the student data..." aria-label="Chat message"></textarea>
+            <button id="send-button" type="submit" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-white shadow-lg shadow-indigo-950/30 transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50" aria-label="Send message">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-6-6l6 6-6 6"/>
+              </svg>
+            </button>
+          </div>
+        </form>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("chat-form");
+    const input = document.getElementById("message");
+    const messages = document.getElementById("messages");
+    const sendButton = document.getElementById("send-button");
+
+    function escapeHtml(value) {
+      const element = document.createElement("div");
+      element.textContent = value;
+      return element.innerHTML;
+    }
+
+    function scrollToEnd() {
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function addMessage(content, isUser) {
+      const row = document.createElement("div");
+      row.className = "flex gap-3 " + (isUser ? "justify-end" : "");
+      const safeContent = escapeHtml(content).replace(/\n/g, "<br>");
+
+      if (isUser) {
+        row.innerHTML = `
+          <div class="max-w-[85%] rounded-2xl rounded-tr-md bg-indigo-500 px-4 py-3 text-sm leading-6 text-white shadow-lg shadow-indigo-950/20">${safeContent}</div>
+          <div class="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-700 text-xs font-bold">YOU</div>`;
+      } else {
+        row.innerHTML = `
+          <div class="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-xs font-bold">AI</div>
+          <div class="max-w-[85%] rounded-2xl rounded-tl-md border border-white/5 bg-slate-800 px-4 py-3 text-sm leading-6 text-slate-200">${safeContent}</div>`;
+      }
+      messages.appendChild(row);
+      scrollToEnd();
+    }
+
+    function setLoading(isLoading) {
+      sendButton.disabled = isLoading;
+      input.disabled = isLoading;
+      if (isLoading) {
+        const row = document.createElement("div");
+        row.id = "loading";
+        row.className = "flex gap-3";
+        row.innerHTML = `
+          <div class="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-xs font-bold">AI</div>
+          <div class="flex items-center gap-1 rounded-2xl rounded-tl-md border border-white/5 bg-slate-800 px-4 py-4">
+            <span class="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400"></span>
+            <span class="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400 [animation-delay:150ms]"></span>
+            <span class="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400 [animation-delay:300ms]"></span>
+          </div>`;
+        messages.appendChild(row);
+        scrollToEnd();
+      } else {
+        document.getElementById("loading")?.remove();
+        input.disabled = false;
+        input.focus();
+      }
+    }
+
+    async function sendMessage() {
+      const message = input.value.trim();
+      if (!message) return;
+
+      addMessage(message, true);
+      input.value = "";
+      setLoading(true);
+
+      try {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({message})
+        });
+        const data = await response.json();
+        setLoading(false);
+        addMessage(data.answer || "No response received.", false);
+      } catch (error) {
+        setLoading(false);
+        addMessage("The server could not process your request. Please try again.", false);
+      }
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      sendMessage();
+    });
+
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+      }
+    });
+
+    document.querySelectorAll(".suggestion").forEach((button) => {
+      button.addEventListener("click", () => {
+        input.value = button.textContent.trim();
+        sendMessage();
+      });
+    });
+  </script>
+</body>
+</html>
